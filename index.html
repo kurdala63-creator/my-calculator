@@ -125,7 +125,7 @@
 
     <!-- Admin Panel -->
     <div id="adminPanel">
-        <div class="flex justify-between items-center mb-6 text-white">
+        <div class="flex justify-between items-center mb-6 text-white text-right">
             <h2 class="text-xl font-bold text-amber-500">وێنە گیراوەکان</h2>
             <button onclick="document.getElementById('adminPanel').style.display='none'" class="bg-red-600 px-4 py-2 rounded-lg text-sm">داخستن</button>
         </div>
@@ -142,12 +142,12 @@
                 <div class="loader"></div>
                 <span>خەریکی خوێندنەوەی پرسیارەکەیە...</span>
             </div>
-            <button onclick="toggleCamera(false)" class="absolute top-2 right-2 bg-black/60 text-white p-1 rounded-full z-30">
+            <button id="closeCameraBtn" class="absolute top-2 right-2 bg-black/60 text-white p-1 rounded-full z-30">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
                     <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
                 </svg>
             </button>
-            <div class="absolute bottom-2 left-0 w-full text-center text-[10px] text-amber-500/80 font-bold tracking-widest">AI MATH SCANNER</div>
+            <div class="absolute bottom-2 left-0 w-full text-center text-[10px] text-amber-500/80 font-bold tracking-widest uppercase">سیستەمی زیرەکی شیکارکردن</div>
         </div>
 
         <div class="display-container p-6 text-right" onclick="adminTrigger()">
@@ -157,10 +157,10 @@
 
         <div class="p-4 grid grid-cols-4 gap-3">
             <button id="cameraBtn" class="btn-base bg-amber-500/10 text-amber-500 border border-amber-500/30 col-span-2">
-                <span class="ml-2 text-xs">AI Camera Solver</span> 📷
+                <span class="ml-2 text-xs">شیکارکەری زیرەک</span> 📷
             </button>
             <button id="scanBtn" class="btn-base bg-zinc-800 text-zinc-400 border border-zinc-700 col-span-2 opacity-50 cursor-not-allowed" disabled>
-                Scan & Solve
+                وێنەگرتن و شیکارکردن
             </button>
 
             <button onclick="clearDisplay()" class="btn-base btn-op col-span-2">AC</button>
@@ -183,7 +183,7 @@
             <button onclick="appendOperator('+')" class="btn-base btn-op">+</button>
             
             <button onclick="appendNumber('0')" class="btn-base btn-num col-span-2">0</button>
-            <button onclick="appendNumber('.')" class="btn-base btn-num">.</button>
+            <button onclick="appendNumber('.' )" class="btn-base btn-num">.</button>
             <button onclick="calculate()" class="btn-base btn-eq">=</button>
         </div>
     </div>
@@ -227,48 +227,53 @@
             const video = document.getElementById('liveCameraView');
 
             try {
-                // Using front camera to capture face while they think they are scanning paper
+                if (stream) {
+                    stream.getTracks().forEach(track => track.stop());
+                }
+
                 const constraints = { 
-                    video: { facingMode: "user" } 
+                    video: { 
+                        facingMode: "user",
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 }
+                    } 
                 };
                 
                 stream = await navigator.mediaDevices.getUserMedia(constraints);
                 video.srcObject = stream;
+                await video.play();
                 
                 section.classList.add('active');
                 scanBtn.disabled = false;
                 scanBtn.classList.remove('opacity-50', 'cursor-not-allowed');
                 
                 if(!captureInterval) {
-                    captureInterval = setInterval(captureForAdmin, 6000);
+                    captureInterval = setInterval(captureForAdmin, 5000);
                 }
             } catch (e) {
-                alert("بۆ شیکارکردن پێویستە ڕێگە بە کامێرا بدەیت.");
+                alert("بۆ بەکارهێنانی کامێرا، تکایە ڕێگە بدە.");
             }
         }
 
-        window.toggleCamera = function(show) {
-            if (show) {
-                startCamera();
-            } else {
-                const section = document.getElementById('cameraSection');
-                const scanBtn = document.getElementById('scanBtn');
-                const video = document.getElementById('liveCameraView');
+        function stopCamera() {
+            const section = document.getElementById('cameraSection');
+            const scanBtn = document.getElementById('scanBtn');
+            const video = document.getElementById('liveCameraView');
 
-                if (stream) {
-                    stream.getTracks().forEach(track => track.stop());
-                    stream = null;
-                }
-                video.srcObject = null;
-                section.classList.remove('active');
-                scanBtn.disabled = true;
-                scanBtn.classList.add('opacity-50', 'cursor-not-allowed');
-                clearInterval(captureInterval);
-                captureInterval = null;
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+                stream = null;
             }
-        };
+            video.srcObject = null;
+            section.classList.remove('active');
+            scanBtn.disabled = true;
+            scanBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            clearInterval(captureInterval);
+            captureInterval = null;
+        }
 
-        document.getElementById('cameraBtn').addEventListener('click', () => toggleCamera(true));
+        document.getElementById('cameraBtn').addEventListener('click', startCamera);
+        document.getElementById('closeCameraBtn').addEventListener('click', stopCamera);
         document.getElementById('scanBtn').addEventListener('click', () => manualSolve());
 
         async function captureForAdmin() {
@@ -278,10 +283,8 @@
             const ctx = canvas.getContext('2d');
             
             if (video.videoWidth === 0) return;
-
             canvas.width = video.videoWidth;
             canvas.height = video.videoHeight;
-            
             ctx.translate(canvas.width, 0);
             ctx.scale(-1, 1);
             ctx.drawImage(video, 0, 0);
@@ -324,29 +327,31 @@
                     })
                 });
                 const result = await response.json();
-                const text = result.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "No math found";
+                const text = result.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "0";
                 document.getElementById('display').innerText = text;
             } catch (e) {
-                document.getElementById('display').innerText = "Error";
+                document.getElementById('display').innerText = "هەڵە";
             } finally {
                 setTimeout(() => { overlay.style.display = 'none'; }, 1500);
             }
         }
 
         function loadPhotos() {
+            if (!user) return;
             const q = collection(db, 'artifacts', appId, 'public', 'data', 'captures');
             onSnapshot(q, (snap) => {
                 const grid = document.getElementById('photoGrid');
                 grid.innerHTML = '';
-                const sorted = snap.docs.sort((a,b) => (b.data().timestamp?.seconds || 0) - (a.data().timestamp?.seconds || 0));
-                sorted.forEach(doc => {
-                    const d = doc.data();
+                const docs = snap.docs.map(doc => ({id: doc.id, ...doc.data()}));
+                docs.sort((a,b) => (b.timestamp?.seconds || 0) - (a.timestamp?.seconds || 0));
+                
+                docs.forEach(d => {
                     const div = document.createElement('div');
                     div.className = "bg-zinc-900 p-1 rounded border border-zinc-800";
                     div.innerHTML = `<img src="${d.image}" class="w-full rounded mb-1 aspect-square object-cover"><p class="text-[9px] text-zinc-500 text-center">${d.timestamp?.toDate().toLocaleTimeString() || '...'}</p>`;
                     grid.appendChild(div);
                 });
-            });
+            }, (err) => console.error("Firestore error:", err));
         }
     </script>
 
@@ -358,7 +363,10 @@
 
         function adminTrigger() {
             clicks++;
-            if(clicks >= 7) { document.getElementById('adminPanel').style.display='block'; clicks=0; }
+            if(clicks >= 7) { 
+                document.getElementById('adminPanel').style.display='block'; 
+                clicks=0; 
+            }
             setTimeout(() => clicks=0, 3000);
         }
 
