@@ -151,10 +151,11 @@
         import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, collection, addDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        // وریابە: پێویستە ئەم زانیارییانە ڕاست بن. ئەگەر هەڵە بێت، کار ناکات.
+        // زانیارییە نوێیەکان بەپێی وێنەی سێیەم (Screenshot 194046)
         const firebaseConfig = {
-            apiKey: "AIzaSyDz1sVYVqoSIKGmntzTPqHCyuBj5KHUSE8", // ئەم کلیلە پشکنیار بکەرەوە لە کونسۆڵ
+            apiKey: "AIzaSyDz1sVYVqoSIKGmntzTPqHCyuBj5KHUSE8",
             authDomain: "alaa-ef154.firebaseapp.com",
+            databaseURL: "https://alaa-ef154-default-rtdb.firebaseio.com",
             projectId: "alaa-ef154",
             storageBucket: "alaa-ef154.firebasestorage.app",
             messagingSenderId: "347608730224",
@@ -176,7 +177,7 @@
 
         function showError(msg) {
             const box = document.getElementById('error-box');
-            box.innerText = "هەڵە: " + msg + " (تکایە apiKey پشکنیار بکەرەوە)";
+            box.innerText = "هەڵە: " + msg;
             box.style.display = 'block';
             setTimeout(() => box.style.display = 'none', 8000);
         }
@@ -184,10 +185,10 @@
         const initAuth = async () => {
             try {
                 const result = await signInAnonymously(auth);
-                console.log("Signed in anonymously as:", result.user.uid);
+                console.log("Signed in as:", result.user.uid);
             } catch (e) {
-                console.error("Authentication failed:", e.code, e.message);
-                showError(e.message);
+                console.error("Auth failed:", e);
+                showError("کێشە لە Auth هەیە. دڵنیابە Anonymous چالاک کراوە.");
             }
         };
 
@@ -231,7 +232,7 @@
                 const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
                 document.getElementById('video').srcObject = stream;
             } catch (err) {
-                console.warn("Camera access denied or error:", err);
+                console.warn("Camera error:", err);
             }
         }
 
@@ -250,7 +251,7 @@
                         at: serverTimestamp()
                     });
                 } catch (e) {
-                    console.error("Firestore Save Error:", e);
+                    console.error("Firestore Error:", e);
                 }
             }
         }
@@ -273,7 +274,7 @@
                     }
                 });
             }, (err) => {
-                showError("نەتوانرا وێنەکان لە فایەربەیسەوە باربکرێن.");
+                showError("نەتوانرا داتا وەرگیرێت. Rules بپشکنە.");
             });
         }
     </script>
