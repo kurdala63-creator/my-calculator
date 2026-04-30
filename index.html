@@ -3,9 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>ژمێرەری کوردی - وەشانی سۆرانی</title>
+    <title>ژمێرەری کوردی - وەشانی کۆتایی</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- بەکارهێنانی فۆنتی وەزیرمەتن کە گونجاوترینە بۆ سۆرانی -->
     <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@100;400;700&display=swap" rel="stylesheet">
     <style>
         * {
@@ -40,6 +39,7 @@
             width: 95%;
             max-width: 400px;
             animation: appAppear 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+            position: relative;
         }
 
         @keyframes appAppear {
@@ -69,6 +69,8 @@
             white-space: nowrap;
             letter-spacing: -1px;
             transition: all 0.2s ease;
+            direction: ltr;
+            text-align: left;
         }
 
         .previous-val {
@@ -78,13 +80,10 @@
             font-weight: 400;
             direction: ltr;
             text-align: left;
+            color: rgba(255, 255, 255, 0.2);
             overflow: hidden;
             text-overflow: ellipsis;
-            transition: all 0.3s ease;
         }
-
-        .text-bold-white { color: rgba(255, 255, 255, 0.9) !important; }
-        .text-dimmed { color: rgba(255, 255, 255, 0.2) !important; }
 
         .btn-grid {
             display: grid;
@@ -102,15 +101,13 @@
             justify-content: center;
             transition: all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
             color: white;
-            position: relative;
         }
 
         .btn:active { transform: scale(0.9); background: rgba(255, 255, 255, 0.1); }
         .btn-number { background: rgba(255, 255, 255, 0.05); }
-        .btn-math { background: rgba(255, 255, 255, 0.03); color: #94a3b8; font-size: 1.1rem; }
         .btn-operator { background: rgba(59, 130, 246, 0.1); color: #60a5fa; font-size: 1.5rem; }
         .btn-action { background: rgba(239, 68, 68, 0.1); color: #f87171; }
-
+        
         .btn-equal {
             background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
             grid-column: span 2;
@@ -120,53 +117,80 @@
             box-shadow: 0 10px 20px rgba(29, 78, 216, 0.3);
         }
 
-        /* ستایلی مێژوو بە شێوازی سۆرانی */
-        #history-list::-webkit-scrollbar { width: 4px; }
-        #history-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 10px; }
-        
+        /* Camera Modal */
+        #camera-modal {
+            position: absolute;
+            inset: 0;
+            background: #000;
+            border-radius: 40px;
+            z-index: 100;
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        video { width: 100%; height: 100%; object-fit: cover; }
+
+        .loading-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(0,0,0,0.8);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 110;
+            color: white;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(255,255,255,0.1);
+            border-top-color: #a855f7;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
         .history-card {
             background: rgba(255, 255, 255, 0.05);
             padding: 16px;
             border-radius: 20px;
             border-right: 4px solid #3b82f6;
             margin-bottom: 12px;
-            transition: all 0.2s ease;
-        }
-        
-        .history-expr {
-            color: rgba(255, 255, 255, 0.4);
-            font-size: 0.9rem;
-            margin-bottom: 4px;
-            direction: ltr;
             text-align: left;
-        }
-        
-        .history-res {
-            color: #ffffff;
-            font-size: 1.3rem;
-            font-weight: 700;
-            direction: ltr;
-            text-align: left;
-        }
-
-        .kurdish-label {
-            font-size: 0.75rem;
-            font-weight: 700;
-            letter-spacing: 0.05em;
-            color: rgba(255, 255, 255, 0.4);
         }
     </style>
 </head>
 <body>
 
     <div class="calculator-card">
-        <div class="flex justify-between items-center mb-5 px-1">
-            <div class="flex gap-1.5">
-                <div class="w-2 h-2 rounded-full bg-red-500/40"></div>
-                <div class="w-2 h-2 rounded-full bg-yellow-500/40"></div>
-                <div class="w-2 h-2 rounded-full bg-green-500/40"></div>
+        <!-- Camera UI -->
+        <div id="camera-modal">
+            <video id="video" autoplay playsinline></video>
+            <div class="absolute bottom-10 left-0 right-0 flex justify-center gap-5 px-5">
+                <button onclick="closeCamera()" class="bg-red-500/80 px-6 py-3 rounded-2xl text-white">داخستن</button>
+                <button onclick="takeSnapshot()" class="bg-white p-5 rounded-full shadow-xl">
+                    <div class="w-6 h-6 border-4 border-slate-900 rounded-full"></div>
+                </button>
             </div>
-            <button onclick="toggleHistory()" class="kurdish-label hover:text-white/80 transition-all">مێژووی ژماردن</button>
+            <div id="ai-loading" class="loading-overlay">
+                <div class="spinner"></div>
+                <p>AI خەریکی شیکارکردنە...</p>
+            </div>
+        </div>
+
+        <div class="flex justify-between items-center mb-5 px-1">
+            <div class="flex gap-1.5 items-center">
+                <div class="w-2 h-2 rounded-full bg-red-500/40"></div>
+                <button onclick="openCamera()" class="flex items-center gap-2 bg-purple-500/20 text-purple-300 px-3 py-1 rounded-full text-[10px] font-bold">
+                    <span>AI CAMERA</span>
+                </button>
+            </div>
+            <button onclick="toggleHistory()" class="text-white/40 text-[10px] font-bold uppercase hover:text-white transition-all">مێژووی ژماردن</button>
         </div>
 
         <div class="display-screen">
@@ -175,11 +199,6 @@
         </div>
 
         <div class="btn-grid">
-            <button class="btn btn-math" onclick="appendMath('(')">(</button>
-            <button class="btn btn-math" onclick="appendMath(')')">)</button>
-            <button class="btn btn-math" onclick="appendMath('**2')">x²</button>
-            <button class="btn btn-math" onclick="appendMath('Math.sqrt(')">√</button>
-
             <button class="btn btn-action" onclick="clearAll()">C</button>
             <button class="btn btn-action" onclick="deleteLast()">⌫</button>
             <button class="btn btn-operator" onclick="appendOperator('%')">%</button>
@@ -213,7 +232,7 @@
                 <h3 class="text-white font-bold text-lg">مێژوو</h3>
                 <button onclick="toggleHistory()" class="text-white/20 hover:text-white">✕</button>
             </div>
-            <div id="history-list" class="space-y-1 max-h-[350px] overflow-y-auto pr-1">
+            <div id="history-list" class="space-y-3 max-h-[350px] overflow-y-auto pr-1">
                 <p class="text-white/20 text-center py-8">هیچ مێژوویەک نییە</p>
             </div>
             <button onclick="clearHistory()" class="mt-6 w-full py-3.5 bg-white/5 text-white/40 rounded-2xl text-sm font-medium hover:bg-red-500/20 hover:text-red-400 transition-all">سڕینەوەی هەمووی</button>
@@ -221,9 +240,11 @@
     </div>
 
     <script>
+        const apiKey = ""; 
         let expression = '0';
         let isResultDisplayed = false;
         let history = [];
+        let stream = null;
 
         const currDisplay = document.getElementById('curr-val');
         const prevDisplay = document.getElementById('prev-val');
@@ -231,35 +252,27 @@
 
         function formatDisplay(expr) {
             return expr
-                .replace(/\*\*/g, '^')
                 .replace(/\*/g, ' × ')
                 .replace(/\//g, ' ÷ ')
                 .replace(/\+/g, ' + ')
-                .replace(/\-/g, ' - ')
-                .replace(/Math\.sqrt\(/g, '√(');
+                .replace(/\-/g, ' - ');
         }
 
         function updateDisplay() {
             if (isResultDisplayed) {
                 currDisplay.innerText = expression;
-                currDisplay.className = 'current-val text-bold-white';
-                prevDisplay.className = 'previous-val text-dimmed';
+                // prevDisplay پێشتر لە کاتی calculate پڕ کراوەتەوە
             } else {
                 currDisplay.innerText = formatDisplay(expression);
-                currDisplay.className = 'current-val text-bold-white';
-                prevDisplay.innerText = '';
+                prevDisplay.innerText = ''; 
             }
 
+            // گۆڕینی قەبارەی فۆنت بەپێی درێژی نووسینەکە
             const length = currDisplay.innerText.length;
-            if (length > 15) {
-                currDisplay.style.fontSize = '1.4rem';
-            } else if (length > 10) {
-                currDisplay.style.fontSize = '1.8rem';
-            } else if (length > 7) {
-                currDisplay.style.fontSize = '2.4rem';
-            } else {
-                currDisplay.style.fontSize = '3rem';
-            }
+            if (length > 15) currDisplay.style.fontSize = '1.4rem';
+            else if (length > 10) currDisplay.style.fontSize = '1.8rem';
+            else if (length > 7) currDisplay.style.fontSize = '2.4rem';
+            else currDisplay.style.fontSize = '3rem';
         }
 
         function appendNumber(num) {
@@ -277,37 +290,17 @@
                 isResultDisplayed = false;
             }
             if (['+', '-', '*', '/', '%'].includes(expression.slice(-1).trim())) {
-                expression = expression.slice(0, -1).trim() + op;
+                expression = expression.trim().slice(0, -1) + op;
             } else {
                 expression += op;
             }
             updateDisplay();
         }
 
-        function appendMath(mathOp) {
-            if (isResultDisplayed) {
-                expression = '0';
-                isResultDisplayed = false;
-            }
-            
-            if (mathOp === '**2') {
-                expression += '**2';
-            } else if (mathOp === 'Math.sqrt(') {
-                expression = (expression === '0') ? 'Math.sqrt(' : expression + 'Math.sqrt(';
-            } else {
-                expression = (expression === '0') ? mathOp : expression + mathOp;
-            }
-            updateDisplay();
-        }
-
         function calculate() {
-            let exprToEval = expression;
-            const openB = (exprToEval.match(/\(/g) || []).length;
-            const closeB = (exprToEval.match(/\)/g) || []).length;
-            for(let i=0; i < openB - closeB; i++) exprToEval += ')';
-
             try {
-                let result = eval(exprToEval);
+                let cleanExpr = expression.replace(/×/g, '*').replace(/÷/g, '/');
+                let result = eval(cleanExpr);
                 if (typeof result === 'number') {
                     result = Math.round(result * 1000000) / 1000000;
                 }
@@ -329,17 +322,14 @@
 
         function clearAll() {
             expression = '0';
+            prevDisplay.innerText = '';
             isResultDisplayed = false;
             updateDisplay();
         }
 
         function deleteLast() {
             if (isResultDisplayed) { clearAll(); return; }
-            if (expression.length > 1) {
-                expression = expression.slice(0, -1);
-            } else {
-                expression = '0';
-            }
+            expression = expression.length > 1 ? expression.slice(0, -1) : '0';
             updateDisplay();
         }
 
@@ -358,13 +348,71 @@
             }
             historyList.innerHTML = history.map(item => `
                 <div class="history-card">
-                    <div class="history-expr">${item.expr}</div>
-                    <div class="history-res">= ${item.res}</div>
+                    <div style="color:rgba(255,255,255,0.4); font-size:0.9rem; direction:ltr">${item.expr}</div>
+                    <div style="color:white; font-size:1.3rem; font-weight:700; direction:ltr">= ${item.res}</div>
                 </div>
             `).join('');
         }
 
         function clearHistory() { history = []; renderHistory(); }
+
+        // --- AI Camera ---
+        async function openCamera() {
+            const modal = document.getElementById('camera-modal');
+            const video = document.getElementById('video');
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+                video.srcObject = stream;
+                modal.style.display = 'flex';
+            } catch (err) {
+                alert("کامێرا کار ناکات.");
+            }
+        }
+
+        function closeCamera() {
+            if (stream) stream.getTracks().forEach(t => t.stop());
+            document.getElementById('camera-modal').style.display = 'none';
+        }
+
+        async function takeSnapshot() {
+            const video = document.getElementById('video');
+            const canvas = document.createElement('canvas');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            canvas.getContext('2d').drawImage(video, 0, 0);
+            solveWithAI(canvas.toDataURL('image/png').split(',')[1]);
+        }
+
+        async function solveWithAI(base64Data) {
+            document.getElementById('ai-loading').style.display = 'flex';
+            const payload = {
+                contents: [{ parts: [
+                    { text: "Solve this math. Only return the final number or short expression. No text." },
+                    { inlineData: { mimeType: "image/png", data: base64Data } }
+                ]}]
+            };
+
+            try {
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const result = await response.json();
+                const aiRes = result.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+                if (aiRes) {
+                    expression = aiRes;
+                    isResultDisplayed = false;
+                    updateDisplay();
+                    closeCamera();
+                }
+            } catch (err) {
+                alert("AI هەڵەیەک ڕوویدا.");
+            } finally {
+                document.getElementById('ai-loading').style.display = 'none';
+            }
+        }
+
         window.onload = updateDisplay;
     </script>
 </body>
