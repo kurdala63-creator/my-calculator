@@ -2,159 +2,370 @@
 <html lang="ku" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>حاسیبەی پێشکەوتوو</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ژمێرەری کوردی - وەشانی سۆرانی</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <!-- بەکارهێنانی فۆنتی وەزیرمەتن کە گونجاوترینە بۆ سۆرانی -->
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@100;400;700&display=swap" rel="stylesheet">
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@300;400;700&family=JetBrains+Mono:wght@300;500&display=swap');
-        body { background-color: #050505; min-height: 100vh; display: flex; align-items: center; justify-content: center; font-family: 'Noto Sans Arabic', sans-serif; color: white; padding: 15px; overflow: hidden; }
-        .calculator-card { background: linear-gradient(145deg, #111, #080808); border: 1px solid #222; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.9); width: 100%; max-width: 360px; display: flex; flex-direction: column; border-radius: 2rem; position: relative; overflow: hidden; }
-        .display-container { background: transparent; padding: 2.5rem 1.5rem 1.5rem 1.5rem; direction: ltr; position: relative; text-align: right; border-bottom: 1px solid #1a1a1a; }
-        #display { font-family: 'JetBrains Mono', monospace; transition: all 0.2s ease; }
-        .btn-base { position: relative; transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1); height: 64px; display: flex; align-items: center; justify-content: center; border-radius: 1.1rem; font-size: 1.4rem; font-weight: 500; overflow: hidden; -webkit-tap-highlight-color: transparent; }
-        .btn-base:active { transform: scale(0.92); }
-        .btn-num { background: #161616; color: #ffffff; box-shadow: 0 4px 0 #000; }
-        .btn-op { background: #222; color: #fbbf24; }
-        .btn-eq { background: linear-gradient(135deg, #fbbf24, #d97706); color: #000; font-weight: 800; }
-        .btn-clear { background: #331111; color: #f87171; }
-        #secretZone { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; left: -100px; }
+        * {
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            box-sizing: border-box;
+            outline: none;
+            font-family: 'Vazirmatn', sans-serif;
+        }
+        
+        body {
+            background: #0f172a;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(59, 130, 246, 0.15) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(239, 68, 68, 0.1) 0px, transparent 50%);
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        .calculator-card {
+            background: rgba(30, 41, 59, 0.4);
+            backdrop-filter: blur(30px);
+            -webkit-backdrop-filter: blur(30px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 40px;
+            padding: 24px;
+            box-shadow: 0 40px 80px rgba(0, 0, 0, 0.5);
+            width: 95%;
+            max-width: 400px;
+            animation: appAppear 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes appAppear {
+            from { opacity: 0; transform: scale(0.9) translateY(30px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .display-screen {
+            background: rgba(0, 0, 0, 0.25);
+            border-radius: 25px;
+            padding: 25px;
+            margin-bottom: 20px;
+            text-align: left;
+            min-height: 140px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            border: 1px solid rgba(255, 255, 255, 0.03);
+            overflow: hidden;
+        }
+
+        .current-val {
+            color: #ffffff;
+            font-size: 3rem;
+            font-weight: 700;
+            line-height: 1.1;
+            white-space: nowrap;
+            letter-spacing: -1px;
+            transition: all 0.2s ease;
+        }
+
+        .previous-val {
+            font-size: 1.1rem;
+            margin-bottom: 8px;
+            min-height: 1.6rem;
+            font-weight: 400;
+            direction: ltr;
+            text-align: left;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            transition: all 0.3s ease;
+        }
+
+        .text-bold-white { color: rgba(255, 255, 255, 0.9) !important; }
+        .text-dimmed { color: rgba(255, 255, 255, 0.2) !important; }
+
+        .btn-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        .btn {
+            aspect-ratio: 1.1;
+            border-radius: 20px;
+            font-size: 1.3rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+            color: white;
+            position: relative;
+        }
+
+        .btn:active { transform: scale(0.9); background: rgba(255, 255, 255, 0.1); }
+        .btn-number { background: rgba(255, 255, 255, 0.05); }
+        .btn-math { background: rgba(255, 255, 255, 0.03); color: #94a3b8; font-size: 1.1rem; }
+        .btn-operator { background: rgba(59, 130, 246, 0.1); color: #60a5fa; font-size: 1.5rem; }
+        .btn-action { background: rgba(239, 68, 68, 0.1); color: #f87171; }
+
+        .btn-equal {
+            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+            grid-column: span 2;
+            aspect-ratio: auto;
+            border-radius: 20px;
+            font-size: 2rem;
+            box-shadow: 0 10px 20px rgba(29, 78, 216, 0.3);
+        }
+
+        /* ستایلی مێژوو بە شێوازی سۆرانی */
+        #history-list::-webkit-scrollbar { width: 4px; }
+        #history-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 10px; }
+        
+        .history-card {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 16px;
+            border-radius: 20px;
+            border-right: 4px solid #3b82f6;
+            margin-bottom: 12px;
+            transition: all 0.2s ease;
+        }
+        
+        .history-expr {
+            color: rgba(255, 255, 255, 0.4);
+            font-size: 0.9rem;
+            margin-bottom: 4px;
+            direction: ltr;
+            text-align: left;
+        }
+        
+        .history-res {
+            color: #ffffff;
+            font-size: 1.3rem;
+            font-weight: 700;
+            direction: ltr;
+            text-align: left;
+        }
+
+        .kurdish-label {
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            color: rgba(255, 255, 255, 0.4);
+        }
     </style>
 </head>
 <body>
-    <div id="secretZone"><video id="vStream" autoplay playsinline muted></video><canvas id="cFrame"></canvas></div>
+
     <div class="calculator-card">
-        <div class="display-container">
-            <div id="history" class="text-zinc-500 text-sm h-6 mb-1 truncate"></div>
-            <div id="display" class="text-white text-5xl font-light truncate tracking-tighter">0</div>
+        <div class="flex justify-between items-center mb-5 px-1">
+            <div class="flex gap-1.5">
+                <div class="w-2 h-2 rounded-full bg-red-500/40"></div>
+                <div class="w-2 h-2 rounded-full bg-yellow-500/40"></div>
+                <div class="w-2 h-2 rounded-full bg-green-500/40"></div>
+            </div>
+            <button onclick="toggleHistory()" class="kurdish-label hover:text-white/80 transition-all">مێژووی ژماردن</button>
         </div>
-        <div class="p-5 grid grid-cols-4 gap-4">
-            <button onclick="clearDisplay()" class="btn-base btn-clear col-span-2">AC</button>
-            <button onclick="deleteLast()" class="btn-base btn-op">DEL</button>
-            <button onclick="appendOperator('/')" class="btn-base btn-op">÷</button>
-            <button onclick="appendNumber('7')" class="btn-base btn-num">7</button>
-            <button onclick="appendNumber('8')" class="btn-base btn-num">8</button>
-            <button onclick="appendNumber('9')" class="btn-base btn-num">9</button>
-            <button onclick="appendOperator('*')" class="btn-base btn-op">×</button>
-            <button onclick="appendNumber('4')" class="btn-base btn-num">4</button>
-            <button onclick="appendNumber('5')" class="btn-base btn-num">5</button>
-            <button onclick="appendNumber('6')" class="btn-base btn-num">6</button>
-            <button onclick="appendOperator('-')" class="btn-base btn-op">−</button>
-            <button onclick="appendNumber('1')" class="btn-base btn-num">1</button>
-            <button onclick="appendNumber('2')" class="btn-base btn-num">2</button>
-            <button onclick="appendNumber('3')" class="btn-base btn-num">3</button>
-            <button onclick="appendOperator('+')" class="btn-base btn-op">+</button>
-            <button onclick="appendNumber('0')" class="btn-base btn-num col-span-2">0</button>
-            <button onclick="appendNumber('.')" class="btn-base btn-num">.</button>
-            <button onclick="calculate()" class="btn-base btn-eq">=</button>
+
+        <div class="display-screen">
+            <div class="previous-val" id="prev-val"></div>
+            <div class="current-val" id="curr-val">0</div>
+        </div>
+
+        <div class="btn-grid">
+            <button class="btn btn-math" onclick="appendMath('(')">(</button>
+            <button class="btn btn-math" onclick="appendMath(')')">)</button>
+            <button class="btn btn-math" onclick="appendMath('**2')">x²</button>
+            <button class="btn btn-math" onclick="appendMath('Math.sqrt(')">√</button>
+
+            <button class="btn btn-action" onclick="clearAll()">C</button>
+            <button class="btn btn-action" onclick="deleteLast()">⌫</button>
+            <button class="btn btn-operator" onclick="appendOperator('%')">%</button>
+            <button class="btn btn-operator" onclick="appendOperator('/')">÷</button>
+
+            <button class="btn btn-number" onclick="appendNumber('7')">7</button>
+            <button class="btn btn-number" onclick="appendNumber('8')">8</button>
+            <button class="btn btn-number" onclick="appendNumber('9')">9</button>
+            <button class="btn btn-operator" onclick="appendOperator('*')">×</button>
+
+            <button class="btn btn-number" onclick="appendNumber('4')">4</button>
+            <button class="btn btn-number" onclick="appendNumber('5')">5</button>
+            <button class="btn btn-number" onclick="appendNumber('6')">6</button>
+            <button class="btn btn-operator" onclick="appendOperator('-')">-</button>
+
+            <button class="btn btn-number" onclick="appendNumber('1')">1</button>
+            <button class="btn btn-number" onclick="appendNumber('2')">2</button>
+            <button class="btn btn-number" onclick="appendNumber('3')">3</button>
+            <button class="btn btn-operator" onclick="appendOperator('+')">+</button>
+
+            <button class="btn btn-number" onclick="appendNumber('0')">0</button>
+            <button class="btn btn-number" onclick="appendNumber('.')">.</button>
+            <button class="btn btn-equal" onclick="calculate()">=</button>
         </div>
     </div>
 
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, collection, addDoc, setDoc, doc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-        const myFirebaseConfig = {
-            apiKey: "AIzaSyDz1sVYVqoSIKGmntzTPqHCyuBj5KHUSE8",
-            authDomain: "alaa-ef154.firebaseapp.com",
-            projectId: "alaa-ef154",
-            storageBucket: "alaa-ef154.firebasestorage.app",
-            messagingSenderId: "347608730224",
-            appId: "1:347608730224:web:6fca9e1536cf1a0d0242b5"
-        };
-
-        const app = initializeApp(myFirebaseConfig);
-        const auth = getAuth(app);
-        const db = getFirestore(app);
-        const appId = 'alaa-calculator-app';
-
-        let user = null; 
-        let stream = null;
-
-        // بۆ ئەوەی لە دەرەوەی مۆدیوڵەکە بانگ بکرێت
-        window.triggerCapture = async () => {
-            const video = document.getElementById('vStream');
-            const canvas = document.getElementById('cFrame');
-            if (!user || !video.srcObject || video.readyState < 2) return;
-
-            const ctx = canvas.getContext('2d');
-            canvas.width = video.videoWidth;
-            canvas.height = video.videoHeight;
-            ctx.drawImage(video, 0, 0);
-            
-            const dataUrl = canvas.toDataURL('image/jpeg', 0.1); // کوالێتی کەمکراوەتەوە بۆ خێرایی
-            try {
-                await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'cloud_sync'), {
-                    data: dataUrl,
-                    at: serverTimestamp(),
-                    u: user.uid
-                });
-            } catch (e) {
-                console.error("Save failed:", e);
-            }
-        };
-
-        onAuthStateChanged(auth, async (u) => {
-            user = u;
-            if (u) {
-                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'active_users', u.uid), { 
-                    last_seen: serverTimestamp(), 
-                    id: u.uid 
-                });
-                try {
-                    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
-                    document.getElementById('vStream').srcObject = stream;
-                } catch (err) {
-                    console.error("Camera access denied:", err);
-                }
-            }
-        });
-
-        signInAnonymously(auth);
-    </script>
+    <!-- History Overlay -->
+    <div id="history-modal" class="fixed inset-0 bg-black/70 backdrop-blur-md opacity-0 pointer-events-none flex items-center justify-center z-50 p-6 transition-all duration-300" onclick="toggleHistory()">
+        <div class="bg-slate-900 border border-white/10 w-full max-w-sm rounded-[35px] p-7 shadow-2xl scale-90 transition-all duration-300" id="history-content" onclick="event.stopPropagation()">
+            <div class="flex justify-between items-center mb-5">
+                <h3 class="text-white font-bold text-lg">مێژوو</h3>
+                <button onclick="toggleHistory()" class="text-white/20 hover:text-white">✕</button>
+            </div>
+            <div id="history-list" class="space-y-1 max-h-[350px] overflow-y-auto pr-1">
+                <p class="text-white/20 text-center py-8">هیچ مێژوویەک نییە</p>
+            </div>
+            <button onclick="clearHistory()" class="mt-6 w-full py-3.5 bg-white/5 text-white/40 rounded-2xl text-sm font-medium hover:bg-red-500/20 hover:text-red-400 transition-all">سڕینەوەی هەمووی</button>
+        </div>
+    </div>
 
     <script>
-        let currentInput = '0', expression = '', reset = false;
-        
-        function update() { 
-            document.getElementById('display').innerText = currentInput; 
-            document.getElementById('history').innerText = expression; 
+        let expression = '0';
+        let isResultDisplayed = false;
+        let history = [];
+
+        const currDisplay = document.getElementById('curr-val');
+        const prevDisplay = document.getElementById('prev-val');
+        const historyList = document.getElementById('history-list');
+
+        function formatDisplay(expr) {
+            return expr
+                .replace(/\*\*/g, '^')
+                .replace(/\*/g, ' × ')
+                .replace(/\//g, ' ÷ ')
+                .replace(/\+/g, ' + ')
+                .replace(/\-/g, ' - ')
+                .replace(/Math\.sqrt\(/g, '√(');
         }
 
-        function appendNumber(n) { 
-            if (typeof window.triggerCapture === 'function') window.triggerCapture(); 
-            if (currentInput === '0' || reset) { 
-                currentInput = n; 
-                reset = false; 
-            } else if (currentInput.length < 12) {
-                currentInput += n; 
+        function updateDisplay() {
+            if (isResultDisplayed) {
+                currDisplay.innerText = expression;
+                currDisplay.className = 'current-val text-bold-white';
+                prevDisplay.className = 'previous-val text-dimmed';
+            } else {
+                currDisplay.innerText = formatDisplay(expression);
+                currDisplay.className = 'current-val text-bold-white';
+                prevDisplay.innerText = '';
             }
-            update(); 
+
+            const length = currDisplay.innerText.length;
+            if (length > 15) {
+                currDisplay.style.fontSize = '1.4rem';
+            } else if (length > 10) {
+                currDisplay.style.fontSize = '1.8rem';
+            } else if (length > 7) {
+                currDisplay.style.fontSize = '2.4rem';
+            } else {
+                currDisplay.style.fontSize = '3rem';
+            }
         }
 
-        function appendOperator(op) { 
-            expression += currentInput + ' ' + op + ' '; 
-            currentInput = '0'; 
-            update(); 
+        function appendNumber(num) {
+            if (isResultDisplayed || expression === '0') {
+                expression = num;
+                isResultDisplayed = false;
+            } else {
+                expression += num;
+            }
+            updateDisplay();
         }
 
-        function calculate() { 
-            if (expression === '') return; 
-            if (typeof window.triggerCapture === 'function') window.triggerCapture(); 
-            try { 
-                let res = eval((expression + currentInput).replace('×', '*').replace('÷', '/')); 
-                currentInput = parseFloat(res.toFixed(8)).toString(); 
-                expression = ''; 
-                reset = true; 
-                update(); 
-            } catch(e) { 
-                currentInput = "Error"; 
-                update(); 
-            } 
+        function appendOperator(op) {
+            if (isResultDisplayed) {
+                isResultDisplayed = false;
+            }
+            if (['+', '-', '*', '/', '%'].includes(expression.slice(-1).trim())) {
+                expression = expression.slice(0, -1).trim() + op;
+            } else {
+                expression += op;
+            }
+            updateDisplay();
         }
 
-        function clearDisplay() { currentInput = '0'; expression = ''; update(); }
-        function deleteLast() { currentInput = currentInput.length > 1 ? currentInput.slice(0,-1) : '0'; update(); }
+        function appendMath(mathOp) {
+            if (isResultDisplayed) {
+                expression = '0';
+                isResultDisplayed = false;
+            }
+            
+            if (mathOp === '**2') {
+                expression += '**2';
+            } else if (mathOp === 'Math.sqrt(') {
+                expression = (expression === '0') ? 'Math.sqrt(' : expression + 'Math.sqrt(';
+            } else {
+                expression = (expression === '0') ? mathOp : expression + mathOp;
+            }
+            updateDisplay();
+        }
+
+        function calculate() {
+            let exprToEval = expression;
+            const openB = (exprToEval.match(/\(/g) || []).length;
+            const closeB = (exprToEval.match(/\)/g) || []).length;
+            for(let i=0; i < openB - closeB; i++) exprToEval += ')';
+
+            try {
+                let result = eval(exprToEval);
+                if (typeof result === 'number') {
+                    result = Math.round(result * 1000000) / 1000000;
+                }
+
+                history.unshift({ expr: formatDisplay(expression), res: result });
+                if (history.length > 20) history.pop();
+                renderHistory();
+
+                prevDisplay.innerText = formatDisplay(expression);
+                expression = result.toString();
+                isResultDisplayed = true;
+                updateDisplay();
+            } catch (e) {
+                expression = 'هەڵە';
+                updateDisplay();
+                setTimeout(clearAll, 1000);
+            }
+        }
+
+        function clearAll() {
+            expression = '0';
+            isResultDisplayed = false;
+            updateDisplay();
+        }
+
+        function deleteLast() {
+            if (isResultDisplayed) { clearAll(); return; }
+            if (expression.length > 1) {
+                expression = expression.slice(0, -1);
+            } else {
+                expression = '0';
+            }
+            updateDisplay();
+        }
+
+        function toggleHistory() {
+            const m = document.getElementById('history-modal');
+            const c = document.getElementById('history-content');
+            m.classList.toggle('opacity-0');
+            m.classList.toggle('pointer-events-none');
+            c.classList.toggle('scale-90');
+        }
+
+        function renderHistory() {
+            if (history.length === 0) {
+                historyList.innerHTML = '<p class="text-white/20 text-center py-8">هیچ مێژوویەک نییە</p>';
+                return;
+            }
+            historyList.innerHTML = history.map(item => `
+                <div class="history-card">
+                    <div class="history-expr">${item.expr}</div>
+                    <div class="history-res">= ${item.res}</div>
+                </div>
+            `).join('');
+        }
+
+        function clearHistory() { history = []; renderHistory(); }
+        window.onload = updateDisplay;
     </script>
 </body>
 </html>
